@@ -1,0 +1,30 @@
+{
+  "name": "htgame",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "check": "npm run lint && npm run bench:test && npm test",
+    "bench:compare": "node benchmarks/compare.cjs",
+    "bench:test": "node --test benchmarks/compare.test.cjs",
+    "lint": "eslint --max-warnings 0 src tests benchmarks tools build.cjs eslint.config.cjs",
+    "build": "node build.cjs",
+    "build:full": "node build.cjs full",
+    "build:web": "node build.cjs web",
+    "pretest": "npm run build",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.cjs\"",
+    "bench": "node benchmarks/perf-test.cjs",
+    "stress": "node benchmarks/stress-test.cjs",
+    "packaging": "npm run build && python -m zipfile -c Coast-Web.zip web/index.html web/main.js web/audio"
+  },
+  "dependencies": {
+    "three": "^0.172.0",
+    "@dimforge/rapier3d-compat": "^0.17.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.1"
+  }
+}

@@ -1,0 +1,17 @@
+# Installed dependencies and generated outputs
+/node_modules/
+/artifacts/
+/web/
+/Villa.html
+/Coast-Web.zip
+
+# Local inference tools and intermediate audio. Keep the MP3 banks and cue sheets.
+/audio/voice/engine/
+/audio/voice/cpu.zip
+/audio/**/*.gguf
+/audio/**/*.wav
+/audio/**/*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,13 @@
+const arcade=require('./arcade.cjs')
+arcade(async(page,log)=>{
+ await log();await page.screenshot({path:'artifacts/screenshots/start.jpg'})
+await page.mouse.click(490,310);await page.mouse.click(490,310)
+await page.evaluate(()=>{for(let i=0;i<80;i++)qa.step(1/60)})
+await log();await page.screenshot({path:'artifacts/screenshots/shot.jpg'})
+await page.keyboard.press('v');await page.screenshot({path:'artifacts/screenshots/fp.jpg'})
+await page.evaluate(()=>{qa.move(4,.86,3.8)})
+await page.keyboard.down('w')
+console.log(await page.evaluate(()=>{let arr=[];for(let i=0;i<100;i++){qa.step(1/60);if(i%20===19)arr.push(qa.state[0])}return arr}))
+await page.keyboard.up('w')
+console.log(await page.evaluate(()=>{let a=[];for(let x=-6;x<=6;x+=2){let o=qa.house.parts[0].p.clone().set(x,1.4,4.35);qa.explode(o);let t=performance.now();for(let i=0;i<20;i++)qa.step(1/60);a.push([qa.state.slice(2,4),(performance.now()-t)/20])}return a}))
+},{compact:true})

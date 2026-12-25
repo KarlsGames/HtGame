@@ -1,0 +1,38 @@
+const game=require('./arcade.cjs')
+const assert=require('node:assert/strict')
+game(async page=>{
+  const press=k=>page.keyboard.press(k)
+  await page.evaluate(()=>{
+   window.initialGame=qa.game
+   const p=qa.house.parts.find(a=>a.type==='wall').p
+   qa.house.blast(p.clone())
+   qa.move(7,.9,17,Math.PI)
+   for(let i=0;i<88;i++)qa.step(1/60)
+  })
+  await page.waitForSelector('#south:not([hidden])')
+  assert.match(await page.locator('#south').textContent(),/▼ \d+ m/)
+  await page.screenshot({path:'artifacts/screenshots/bearings.jpg'})
+  for(const title of ['Coast Road','海岸道路','海岸公路']){
+   await press('l')
+   assert.ok((await page.locator('#sector').textContent()).includes(title))
+   assert.ok(await page.evaluate(()=>qa.game===window.initialGame&&qa.state[2]>0))
+  }
+  const download=page.waitForEvent('download')
+  await press('p')
+  assert.match((await download).suggestedFilename(),/\.png$/)
+  assert.match(await page.locator('#feedback').textContent(),/PNG/)
+  await press('j')
+  const elapsed=()=>page.evaluate(()=>qa.action.elapsed)
+  const time=await elapsed()
+  assert.equal(await page.evaluate(()=>document.activeElement.value),'cancel')
+  await page.screenshot({path:'artifacts/screenshots/switch-mode.jpg'})
+  assert.equal(await elapsed(),time)
+  await press('Enter')
+  await page.waitForFunction(()=>!document.querySelector('dialog').open)
+  assert.ok(await page.evaluate(()=>qa.game===window.initialGame))
+  await press('j')
+  await press('Tab')
+  await press('Enter')
+  await page.waitForURL(url=>url.search==='?arcade',{timeout:5000})
+  await page.waitForFunction(()=>window.qa&&!qa.game.state.chapter)
+},{mode:''})

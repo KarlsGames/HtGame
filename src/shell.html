@@ -1,0 +1,124 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>斷層 ｜ 海岸戰區</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#182630;color:white;overflow:hidden;font:600 14px "Microsoft JhengHei",sans-serif;user-select:none}canvas{display:block}aside{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 5px #15232f99;background:radial-gradient(ellipse,transparent 56%,#11243739)}
+header,footer,#gun,#hint{position:absolute;display:flex;align-items:center;gap:12px}header{top:28px;left:32px;font-size:23px;letter-spacing:4px}small{font-size:12px;letter-spacing:2px;border-left:1px solid #ffffff91;padding-left:16px}footer{bottom:28px;left:32px;gap:8px;font-size:12px}kbd{font:bold 12px Arial;border:1px solid #ffffff85;border-radius:4px;background:#19222f66;padding:4px 7px;margin-left:6px}#gun{bottom:28px;right:32px;gap:14px}#gun b{font:32px Arial}#bar{height:3px;position:absolute;background:#ffbd53;width:100%;bottom:-4px;transform-origin:left}
+#hint{left:50%;transform:translateX(-50%);bottom:14%;background:#101c24db;padding:13px 22px;border-radius:6px;letter-spacing:2px;white-space:nowrap}#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px #000)}@media(max-width:800px){footer{max-width:60%;flex-wrap:wrap}header,footer{left:10px}#gun{right:10px}#hint{bottom:25%}}
+aside{box-shadow:inset 0 -110px 85px -65px #071620bd}
+#rack,#vitals,#tip,#gun{background:#0c1c28db;border-radius:6px}
+#vitals{position:absolute;right:26px;top:24px;padding:11px 16px;letter-spacing:1px;font-size:13px}
+#hp{height:4px;background:#65e4c3;margin-top:8px;transform-origin:left}
+#rack,#tip{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#rack{bottom:54px;display:flex;gap:2px;padding:4px}
+#rack span{font-size:12px;display:grid;gap:3px;justify-items:center;padding:4px clamp(4px,1vw,20px);border-radius:4px;color:#cdd6db}
+#rack b{font:700 13px Arial;color:white}
+#rack .chosen,#rack .chosen b{background:#ffc05b;color:#172231;text-shadow:none}
+#tip{bottom:123px;padding:6px 12px;font-size:12px}
+#gun{bottom:auto;right:auto;left:32px;top:78px;padding:8px 12px;font-size:13px}
+#gun b{font-size:18px}#bar{left:0}
+footer{left:50%;transform:translateX(-50%);bottom:16px;white-space:nowrap;max-width:none;flex-wrap:nowrap}
+#hint{bottom:31%}
+.xbox .keyboardOnly,body:not(.xbox) .padOnly{display:none}
+.xbox #hint{white-space:pre-line;text-align:center;line-height:1.8}
+body:not(.xbox) #switchMode small{display:none}
+.xbox #switchMode small{display:block;margin-top:16px;color:#6de4cd}
+@media(max-width:900px){footer{font-size:10px;gap:3px}kbd{font-size:10px;margin:0;padding:3px}#rack span{padding:4px}#vitals{right:10px}#gun{left:10px}}
+@media(max-width:590px){#rack,footer{transform:translateX(-50%) scale(.67)}#vitals{top:8px}header{font-size:16px}small{display:none}}
+
+#guide{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(92vw,630px);max-height:96vh;overflow:auto;background:#091826f7;border:1px solid #ffffff55;padding:16px 28px;border-radius:12px;line-height:1.55;font-size:clamp(11px,1.85vh,15px)}
+#guide h2,#guide h3{margin:4px 0 3px}#guide h3{color:#ffbd53;border-bottom:1px solid #ffffff33}
+#guide{z-index:2}#guide b{display:inline-block;width:90px}
+#boss,#focus{position:absolute;left:50%;transform:translateX(-50%);background:#08131fe0;border-radius:5px;white-space:nowrap;padding:8px 15px;text-align:center}
+#focus{top:38%;font-size:12px}#focus:empty{display:none}
+#boss{top:25px;min-width:28%}#bossHp{height:5px;background:#ff6464;transform-origin:left;margin-top:6px}
+@media(max-width:940px){#boss{top:87px;font-size:11px}}
+#hitmark,#feedback{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#hitmark{height:34px;width:34px;opacity:0;filter:drop-shadow(0 1px 1px #111);background:linear-gradient(90deg,currentColor 24%,transparent 24% 76%,currentColor 76%) center/100% 3px no-repeat,linear-gradient(currentColor 24%,transparent 24% 76%,currentColor 76%) center/3px 100% no-repeat}
+#feedback{top:22%;background:#08131fda;border-radius:5px;padding:7px 16px}#feedback:empty{display:none}
+#mix{position:absolute;right:26px;top:88px;text-shadow:0 1px 4px #000;font-size:12px}
+@media(max-width:940px){#mix{top:70px;right:10px}}
+#padKeys,#padMix,#resetPad:empty,.xbox footer,.xbox #mix{display:none}
+.xbox #padKeys,.xbox #padMix,#resetPad{display:block;position:absolute;font-size:12px;line-height:2;white-space:nowrap}
+.xbox #padKeys,#resetPad{bottom:13px;left:50%;transform:translateX(-50%)}
+.xbox #padMix{right:26px;top:84px;text-align:right;background:#102031c9;border-radius:6px;padding:5px 12px}
+#resetPad{bottom:27%;background:#9a321c;padding:6px 14px;border-radius:5px}
+#padKeys b{color:#ffce74;margin-left:10px}
+@media(max-width:920px){.xbox #padKeys{transform:translateX(-50%) scale(.78)}.xbox #padMix{top:64px;right:8px;font-size:10px}}
+#radio{position:absolute;left:50%;transform:translateX(-50%);bottom:165px;background:#08141fe8;border-left:3px solid #6de4cd;border-radius:3px;padding:8px 16px;white-space:nowrap;font-size:16px;letter-spacing:1px}
+#radio:before{content:'通訊';color:#6de4cd;font-size:12px;margin-right:14px;letter-spacing:2px}
+#radio:empty{display:none}
+#styleRank{position:absolute;top:27%;right:2%;text-align:right;background:#081a2ae6;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%);padding:9px 16px 9px 28px;min-width:154px}
+#styleRank b{font:italic 900 24px Arial;white-space:pre}#styleRank i{display:block;height:3px;background:currentColor;transform-origin:right;margin:4px 0}#styleRank span{font-size:12px;color:white}
+#timer,#danger,#cross,#power,#scan,#result{position:absolute;top:50%;left:50%;translate:-50% -50%;text-align:center}
+#danger{width:138px;height:138px;border-radius:50%;border:5px solid transparent;border-top-color:#ff5222;filter:drop-shadow(0 1px 3px #451200)}
+#danger:before{content:'';position:absolute;left:50%;translate:-50%;top:-16px;border:10px solid transparent;border-bottom-color:#ff5222}
+#danger.now{border-top-color:white;filter:drop-shadow(0 0 5px red);scale:.82}
+#cross{color:#fff3c0;font:bold 46px Arial;text-shadow:0 0 6px red,0 0 15px orange}
+.fault canvas{filter:saturate(.38) contrast(1.16) brightness(.92)}
+.fault aside{z-index:1;background:radial-gradient(ellipse,#05549a26 31%,#047acc77 74%,#042a60da)}
+.fault #aim{stroke:#ffcf61!important}.fault #timer{width:58px;height:58px;border-radius:50%;background:conic-gradient(#8afaff var(--left),transparent 0);mask:radial-gradient(transparent 61%,black 63%)}
+.fault #power:before{content:'斷層時間　';color:#7efbff}
+#power{margin-top:90px}#scan,#result,#power{background:#061a2be8;border-radius:4px;white-space:nowrap}
+#power:not(:empty),.fault #power,#scan:not(:empty),#result{padding:7px 14px}
+#scan{top:16%;font-size:13px}#result{top:34%;color:#ffce71}
+.wheel #rack{top:50%;bottom:auto;translate:0 -50%;width:330px;height:330px;border-radius:50%;background:#071a2bc7}
+.wheel #rack span{position:absolute;left:50%;top:50%;translate:-50% -50%;transform:rotate(var(--angle)) translateY(-130px) rotate(calc(-1 * var(--angle)))}
+#mission,#supply,#energy{position:absolute;background:#0b1b33e8;border-left:4px solid #3ddc97;padding:8px 12px;font-size:13px}
+#mission,#supply{left:2.7%;top:129px}#supply{top:168px;color:#86efbf}#energy{right:2%;top:calc(27% + 86px);border-color:#ffc93c;color:#ffc93c}
+#mission:empty,#energy:empty,#supply:empty{display:none}
+#medal:not([hidden]){position:absolute;top:19%;left:50%;translate:-50% 0;display:flex;align-items:center;gap:18px;padding:16px 25px;background:#081930f5;border-top:2px solid var(--metal);font-size:14px;white-space:nowrap;animation:stamp .37s ease-out}
+#medal strong{display:grid;place-items:center;width:100px;aspect-ratio:1;color:#132339;text-shadow:none;font-size:21px;background:conic-gradient(from 35deg,var(--metal),white,var(--metal),#fff7,var(--metal));clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+#medal b{color:var(--metal);font-size:20px;letter-spacing:2px}#medal p{margin:8px 0;color:#d9e9fb}
+@keyframes stamp{from{opacity:0;scale:1.55}to{opacity:1;scale:1}}
+@media(max-width:900px){#mission,#supply{left:10px;font-size:11px}#medal{scale:.8}}
+@media(prefers-reduced-motion:reduce){#medal:not([hidden]){animation:none}}
+#route,#travel{position:absolute;left:2.7%;top:211px;background:#07182ee3;padding:8px 12px;color:#ffcc54;font-size:12px}
+#travel{top:60%;left:50%;transform:translateX(-50%)}#travel:empty{display:none}
+#atlas:not([hidden]){position:fixed;inset:0;z-index:10;display:grid;justify-content:center;align-content:center;background:repeating-radial-gradient(ellipse at 8% 90%,transparent 0 16px,#76bac016 17px 18px),#071728f7;color:#e9f7fc}
+#atlas h1{letter-spacing:5px;margin:0 0 20px}#atlas p{color:#9ec9d5;line-height:1.7}
+#locations{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:min(900px,92vw)}
+#locations button{background:#0f2b40;text-align:left;border:1px solid #487584;color:white;padding:clamp(8px,2vw,24px);cursor:pointer}
+#locations button:disabled{opacity:.52;cursor:default}#locations .current,#locations button:hover{border-color:#ffca55;background:#214258}
+#locations b,#locations em,#locations small{display:block;border:0;letter-spacing:0;padding:0}
+#locations em{color:#ffce68;font-size:20px;margin:14px 0}#locations small{color:#bae1df;line-height:1.8}
+@media(max-height:600px){#locations button{padding:6px}#locations em{margin:3px}#atlas p{margin:4px}}
+#locations[aria-busy] .current{animation:preparing .6s ease-in-out infinite alternate}
+@keyframes preparing{to{box-shadow:inset 0 -5px #ffcc55}}
+#switchMode{background:#081930;color:white;border:1px solid #6de4cd;border-radius:8px;padding:24px;max-width:min(440px,90vw)}
+#switchMode::backdrop{background:#020913af}
+#switchMode h2{margin:0;font-size:20px}
+#switchMode button{background:#163352;color:white;border:1px solid #8294aa;border-radius:4px;padding:9px 14px;cursor:pointer}
+#switchMode button:focus{outline:3px solid #ffcc55}
+#bearings{position:absolute;inset:0}
+#bearings span{position:absolute;background:#190f17dd;border:1px solid #ff7955;color:white;padding:4px 7px;border-radius:4px;font-size:12px}
+#bearings .hot{background:#ad2413;animation:alert .22s alternate infinite}
+@keyframes alert{to{border-color:white;box-shadow:0 0 9px #ff562a}}
+@media(prefers-reduced-motion:reduce){#bearings .hot{animation:none}}
+#west,#east{top:50%;translate:0 -50%}#west{left:12px}#east{right:12px}
+#north,#south{left:50%;translate:-50% 0}#north{top:8px}#south{left:78%;bottom:130px}
+</style><body>
+<dialog id="switchMode" aria-labelledby="switchTitle"><form method="dialog">
+<h2 id="switchTitle">要離開目前模式嗎？</h2>
+<p>切換後會重開關卡，當局破壞與戰績將清除。</p>
+<button autofocus value="cancel">取消</button> <button value="switch">切換並重開</button>
+<small>← → 選擇　A 確認　B 取消</small>
+</form></dialog>
+<section id="atlas" hidden><h1>斷層　／　戰術地圖</h1>
+<svg viewBox="0 0 882 100" width="100%" style="max-height:14vh">
+ <path fill="#124254" d="M0 69L56 62 128 70 210 43 252 38 364 58 440 51 518 23 585 18 672 39 735 22 826 15 882 9V100H0Z"/>
+ <path stroke="#74d8d9" stroke-width="2" fill="none" d="M0 69L56 62 128 70 210 43 252 38 364 58 440 51 518 23 585 18 672 39 735 22 826 15 882 9"/>
+ <path stroke="#ffc954" stroke-dasharray="5 4" fill="none" d="M56 62L210 43 364 58 518 23 672 39 826 15"/>
+ <g id="trail"/>
+</svg>
+<div id="locations"></div><p>1–6 前往　·　← ↑ ↓ →　Enter　·　R 重玩　·　G 返回<br>LB + View　／　A 前往　Y 重玩　B 返回</p></section>
+<aside><div id="route"><span id="sector"></span><span class="keyboardOnly">　G 戰術地圖　L 語言</span><span class="padOnly">　LB + View 戰術地圖</span></div><div id="travel"></div><div id="mix">右鍵 瞄準　Q 快切／輪盤　C 掃描　P 戰報　J 章節／街機　M 靜音　H 震動</div>
+<div id="mission"></div><div id="supply"></div><div id="energy"></div><div id="medal" hidden></div>
+<div id="bearings"><span id="west" hidden></span><span id="east" hidden></span><span id="north" hidden></span><span id="south" hidden></span></div>
+<div id="styleRank"><b>D  ×1.0</b><i></i><span></span></div><div id="danger" hidden></div><div id="timer"></div><div id="cross" hidden>+</div><div id="power"></div><div id="scan"></div><div id="result" hidden>九波完成　P 下載戰報</div>
+<div id="padKeys"><b>LS</b> 移動 <b>RS</b> 視角／按下掃描 <b>LT</b> 瞄準 <b>RT</b> 射擊 <b>LB</b> 快切／輪盤 <b>RB</b> 閃避／跑 <b>A</b> 跳 <b>X</b> 互動 <b>B</b> 引爆 <b>Y</b> 切視角</div>
+<div id="padMix">View 圖鑑　Menu 暫停<br>↑ 模式　↓ 震動　← 靜音　按住 → 重建</div><div id="resetPad"></div>
+<header><svg width="34" height="34" viewBox="0 0 32 32" fill="#ffb43f"><path d="M1 9L16 1 30 8 16 15ZM1 11L14 18 10 21 14 23 14 31 1 24ZM31 11L18 18 14 21 19 22 16 31 31 23Z"/></svg>斷層<small>海岸戰區</small></header>
+<svg id="aim" width="40" height="40" stroke="white" stroke-width="2"><path d="M20 3V12M20 28V37M3 20H12M28 20H37"/><circle cx="20" cy="20" r="1"/></svg>
+<div id="hint">正在建造別墅…</div>
+<div id="boss" hidden><span id="bossName"></span><div id="bossHp"></div></div><div id="focus"></div><footer><kbd>WASD</kbd>移動 <kbd>Shift</kbd>閃避／跑 <kbd>Space</kbd>跳 <kbd>V</kbd><span id="mode">第一人稱</span><kbd>滾輪</kbd>換武器 <kbd>E</kbd>互動 <kbd>F</kbd>引爆 <kbd>B</kbd>切換模式 <kbd>按住 Tab</kbd>圖鑑 <kbd>R</kbd>重建</footer>
+<div id="rack"></div><div id="vitals"><span id="stats"></span><div id="hp"></div></div>
+<div id="tip"></div><div id="gun"><span id="name"></span><b>∞</b><div id="bar"></div></div></aside><script>/*code*/</script></body></html>
