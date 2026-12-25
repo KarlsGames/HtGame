@@ -1,0 +1,28 @@
+scripts:
+  setup: npm ci
+
+setupAgentStartupPolicy: wait-for-setup
+
+commands:
+  - name: 預覽遊戲
+    description: 重新建置網頁版，以 Python 3 在 http://127.0.0.1:4173/ 提供本機預覽
+    command: |
+      npm run build:web
+      python -m http.server 4173 --bind 127.0.0.1 --directory web
+    port: 4173
+
+  - name: 建置遊戲
+    description: 產生離線版 Villa.html 與網頁版 web/
+    command: npm run build
+
+  - name: 完整檢查
+    description: 執行 ESLint、效能比較工具測試與 Chrome 遊戲回歸
+    command: npm run check
+
+  - name: 跨區效能測試
+    description: 使用已建置的 Villa.html 測量跨區與爆破耗時
+    command: npm run bench
+
+  - name: 打包發布檔
+    description: 產生 Villa.html 與 Coast-Web.zip，需要 Python 3
+    command: npm run packaging
