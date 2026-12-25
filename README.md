@@ -1,10 +1,12 @@
 # 斷層：海岸戰區
 
+**[直接線上遊玩](https://karlsgames.github.io/HtGame/)**　·　[下載離線版](https://github.com/KarlsGames/HtGame/releases/latest/download/Villa.html)
+
 **僅限非商業用途 · Non-commercial use only**
 
 歡迎免費遊玩、研究、修改與分享。分享時請保留署名與授權聲明，修改版請註明變更。未經書面授權不可販售、廣告變現或用於商業產品與服務。詳見[非商用授權](LICENSE)與[第三方聲明](THIRD_PARTY_NOTICES.txt)。
 
-用桌機版 Chrome 或 Edge 開啟 `Villa.html`，點一下畫面開始。遊戲與音訊都在檔案內。按 Esc 釋放滑鼠，點畫面繼續。
+用桌機版 Chrome 或 Edge 開啟遊戲，點一下畫面開始。按 Esc 釋放滑鼠，點畫面繼續。離線版的遊戲與音訊都在 `Villa.html` 內。
 
 ## 第一場怎麼打
 
