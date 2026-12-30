@@ -83,6 +83,9 @@ body:not(.xbox) #switchMode small{display:none}
 #locations em{color:#ffce68;font-size:20px;margin:14px 0}#locations small{color:#bae1df;line-height:1.8}
 @media(max-height:600px){#locations button{padding:6px}#locations em{margin:3px}#atlas p{margin:4px}}
 #locations[aria-busy] .current{animation:preparing .6s ease-in-out infinite alternate}
+.atlasNav{display:flex;justify-content:space-between;align-items:center;color:#ffcf61}
+.atlasNav button{color:#cef8ff;border:1px solid #487584;padding:6px 12px;background:#163352;cursor:pointer}
+.atlasNav button:hover,.atlasNav button:focus{border-color:#ffca55}
 @keyframes preparing{to{box-shadow:inset 0 -5px #ffcc55}}
 #switchMode{background:#081930;color:white;border:1px solid #6de4cd;border-radius:8px;padding:24px;max-width:min(440px,90vw)}
 #switchMode::backdrop{background:#020913af}
@@ -92,6 +95,7 @@ body:not(.xbox) #switchMode small{display:none}
 #bearings{position:absolute;inset:0}
 #bearings span{position:absolute;background:#190f17dd;border:1px solid #ff7955;color:white;padding:4px 7px;border-radius:4px;font-size:12px}
 #bearings .hot{background:#ad2413;animation:alert .22s alternate infinite}
+#bearings .objective{background:#152438ec;border-color:#ffca55;color:#ffda7d}
 @keyframes alert{to{border-color:white;box-shadow:0 0 9px #ff562a}}
 @media(prefers-reduced-motion:reduce){#bearings .hot{animation:none}}
 #west,#east{top:50%;translate:0 -50%}#west{left:12px}#east{right:12px}
@@ -104,6 +108,7 @@ body:not(.xbox) #switchMode small{display:none}
 <small>← → 選擇　A 確認　B 取消</small>
 </form></dialog>
 <section id="atlas" hidden><h1>斷層　／　戰術地圖</h1>
+<div class="atlasNav"><span id="pages"><button id="prevPage">← PgUp</button> <b id="pageNo"></b> <button id="nextPage">PgDn →</button></span> <button id="practice">末戰練習</button> <button id="switchAtlas">經典六區</button></div>
 <svg viewBox="0 0 882 100" width="100%" style="max-height:14vh">
  <path fill="#124254" d="M0 69L56 62 128 70 210 43 252 38 364 58 440 51 518 23 585 18 672 39 735 22 826 15 882 9V100H0Z"/>
  <path stroke="#74d8d9" stroke-width="2" fill="none" d="M0 69L56 62 128 70 210 43 252 38 364 58 440 51 518 23 585 18 672 39 735 22 826 15 882 9"/>

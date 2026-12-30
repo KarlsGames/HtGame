@@ -21,6 +21,13 @@ export function landmark(h,index){
  const door=(x,z)=>{detail(x,1.1,z,1.3,2.2,.18,dark);detail(x,1.1,z+.12,1.05,1.95,.09,steel);detail(x+.35,1,z+.19,.1,.24,.08,yellow)}
  const parapet=(x,z,w,y)=>{detail(x,y+.18,z,w,.36,.22,dark);detail(x,y+.4,z,w,.08,.3,white)}
  if(index===0){
+  wall(-16,4.6,2,8,1.2,rust,.6)
+  stripe(-16,4.65,2.14,8)
+  for(const x of [-20.3,-11.7])wall(x,2,2,.6,4,steel,.6)
+  for(const x of [-23,-9]){
+   wall(x,2,-38,3,4,steel,.65)
+   stripe(x,3.6,-37.86,3)
+  }
   building(-5,0,7,5,3.4); for(let x of [-7,-5,-3])window(x,2,2.54,1.3)
   stripe(-5,3,2.67,6.8,red);parapet(-5,2.5,7.2,3.4);door(-8,2.65)
   building(6,-.4,5,4,3,steel);for(let x of [4.6,7.2])window(x,1.8,1.64,1.4)

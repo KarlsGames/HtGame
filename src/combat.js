@@ -1,4 +1,6 @@
 import {enemies} from './enemies'
+import {breakApart,breakTime} from './leaderSequence'
+import {leaders} from './leaderGuide'
 import {ranks} from './roster'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
@@ -11,6 +13,7 @@ export function combat({scene,world,player,body,house,eye,look,target,hit,puff,e
  let injury=0,energy=0,finisher=null
  const weapons=names.map((_,i)=>gear(i)),views=weapons.map(m=>m.clone())
  let index=0,clock=0,weaponClock=0,health=100,score=0,wave=0,sandbox=false,next=0,notice='',until=0,invuln=0,held=null,flash=0,aiming=false
+ const trialPieces=[]
  const ready=times.map(()=>0),bots=[],props=[],effects=[],charges=[],pending=[],balls=[],fields=[],thrown=[]
  $('rack').innerHTML=names.map((n,i)=>'<span><b>'+((i+1)%10)+'</b>'+n+'</span>').join('')
  function select(i){
@@ -37,19 +40,28 @@ export function combat({scene,world,player,body,house,eye,look,target,hit,puff,e
   let m=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),5),new T.MeshBasicMaterial({color:c,transparent:true}))
   m.position.lerpVectors(p,q,.5);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());scene.add(m);effects.push({m,end:clock+life,life})
  }
- function place(x,z,med=false){
-  let m=prop(med);m.position.set(x,med?.43:.54,z);scene.add(m)
+ function place(x,z,med=false,y=0){
+  let m=prop(med);m.position.set(x,y+(med?.43:.54),z);scene.add(m)
   let col=world.createCollider((med?R.ColliderDesc.cuboid(.5,.42,.385):R.ColliderDesc.cylinder(.53,.39)).setTranslation(...m.position.toArray()))
   props.push({m,col,med,ready:0})
  }
- function resetSector(i,remaining){
-  clearEnemies();held=null;health=100;energy=score=until=invuln=injury=0;ready.fill(0)
+ function resetSector(i,remaining,route){
+  clearEnemies();clearTrialDebris();held=null;health=100;energy=score=until=invuln=injury=0;ready.fill(0)
   for(const a of props.splice(0)){world.removeCollider(a.col,false);dispose(a.m)}
   for(const list of [effects,charges,balls,fields])for(const a of list.splice(0))dispose(a.m)
   pending.length=thrown.length=0
+  if(route){
+   route.waves.forEach(({x,y,z},j)=>{
+    place(x+(j%2?-5:5),z-5,false,y);props.at(-1).id=j
+    if(j===1||j===4)place(x-5,z+5,true,y)
+   })
+   return
+  }
   const layout=i===1?[[-5.8,5.3],[-4.1,6.7],[5.65,5.45],[7.9,2],[-8,0],[1,-5.4],[1.6,1],[-5,-3.6]]:[[-7,6],[-5,6.4],[-3,6],[6,6],[8,6.3],[10,6],[1,-6]]
-  layout.forEach(([x,z],id)=>{if(!remaining||remaining.includes(id)){place(x,z);props.at(-1).id=id}})
+  if(i===0)layout.push([51,5,4],[40,11,4],[41,-36,8],[51,-29,8],[-21,-35],[-11,-34],[-51,5,12],[-40,11,12])
+  layout.forEach(([x,z,y],id)=>{if(!remaining||remaining.includes(id)){place(x,z,false,y);props.at(-1).id=id}})
   place(4.8,14.4,true);place(-10,-6,true)
+  if(i===0){place(38,-25,true,8);place(-51,-29,true)}
  }
  const fleet=enemies({scene,bots,eye,hit,beam,hurt,damage,explode,dispose,say,fx,house})
  let firstContact=true
@@ -63,7 +75,7 @@ export function combat({scene,world,player,body,house,eye,look,target,hit,puff,e
   if(previous>30&&health>0&&health<=30)fx.speak('low')
   if(!health){
    fx.speak('back')
-   health=100;invuln=clock+4;respawn();say('已重生 · 4 秒防護',4)
+   health=100;invuln=clock+4;api.onDeath?.();respawn();say('已重生 · 4 秒防護',4)
   }
  }
  function damage(b,n,source=index){
@@ -71,14 +83,44 @@ export function combat({scene,world,player,body,house,eye,look,target,hit,puff,e
   if(typeof source==='number')n*=shop.power
   if(source!==null&&source!=='climax')energy=Math.min(100,energy+Math.min(b.hp,n)*.16)
   b.hp-=n*(b.cold>clock?2:b.stun>clock?1.6:b.shield?.32:1);b.m.health.scale.x=Math.max(.001,b.hp/b.max)
-  if(source!==null)style?.hit(source,b.hp<=0)
-  $('aim').style.stroke='#ff693d';b.blink=clock+.14;fx.hit(b.m.position,b.hp<=0,b.shield&&b.cold<=clock&&!(b.stun>clock))
+  if(source!==null)style?.hit(source===8?'debris':source,b.hp<=0)
+  if(b.shield&&(source===7||source===8||b.hp<=0))api.onShieldBreak?.()
+  $('aim').style.stroke='#ff693d';b.blink=clock+.14;fx.hit(b.m.position,b.hp<=0,b.shield&&b.cold<=clock&&!(b.stun>clock),b.command)
   if(b.hp<=0){
-   for(let i=0;i<12;i++)puff(b.m.position,V(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(9),.21,.49,0xff9726,true)
-   bots.splice(bots.indexOf(b),1);dispose(b.m);score++;say('擊落'+b.spec.name+'　＋1',.75)
+   bots.splice(bots.indexOf(b),1)
+   if(b.command){
+    fx.boss?.stop(true)
+    const animate=breakApart(b)
+    animate(0)
+    effects.push({m:b.m,end:clock+breakTime,life:breakTime,animate})
+   }else{
+    for(let i=0;i<12;i++)puff(b.m.position,V(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(9),.21,.49,0xff9726,true)
+    dispose(b.m)
+   }
+   score++;say('擊落'+b.spec.name+'　＋1',.75)
    if(b.spec.tier===2)fx.speak('win')
+   api.onKill?.()
    if(!bots.length){next=clock+7;fx.speak('clear')}
   }
+ }
+ function terrainEffect({bot},kind,value){
+  if(kind==='heal'){health=Math.min(100,health+value);return}
+  if(kind==='charge'){energy=Math.min(100,energy+value);return}
+  if(bot.hp<=0||finisher?.b===bot)return
+  if(kind==='jam'){bot.summon=Math.max(bot.summon,value);return}
+  if(kind==='arc'){
+   const p=bot.m.position
+   const other=bots.find(b=>b!==bot&&b.m.position.distanceTo(p)<6)
+   if(other){
+    beam(p,other.m.position,0x61f4ff,.08,.2)
+    damage(other,value,null)
+   }
+   kind='stun';value=.7
+  }
+  if(kind==='hit'){damage(bot,value,null);return}
+  const field=kind==='freeze'?'cold':'stun'
+  bot[field]=Math.max(bot[field],clock+value)
+  bot.lock=null;bot.travel=0;bot.shield=false
  }
  function collapse(nodes){
   energy=Math.min(100,energy+nodes.length*1.5)
@@ -91,7 +133,25 @@ export function combat({scene,world,player,body,house,eye,look,target,hit,puff,e
    if(b.hp>0)say('坍塌砸暈 · 傷害 ×1.6')
   }
  }
+ function clearTrialDebris(){
+  if(trialPieces.includes(held))held=null
+  for(const a of trialPieces.splice(0)){
+   const i=house.dynamic.indexOf(a)
+   if(i>=0){house.dynamic.splice(i,1);world.removeRigidBody(a.body);scene.remove(a.mesh);a.geo.dispose();a.mat.dispose()}
+  }
+ }
+ function trialDebris(p){
+  clearTrialDebris()
+  for(let i=0;i<4;i++){
+   const geo=new T.BoxGeometry(.7,.7,.7),mat=new T.MeshStandardMaterial({color:0x9c8875}),mesh=new T.Mesh(geo,mat)
+   const body=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x-2+i*1.2,p.y+.5,p.z+1))
+   world.createCollider(R.ColliderDesc.cuboid(.35,.35,.35),body);scene.add(mesh)
+   const a={geo,mat,mesh,body,p:V(p.x-2+i*1.2,p.y+.5,p.z+1)}
+   house.dynamic.push(a);trialPieces.push(a)
+  }
+ }
  function clearEnemies(){
+  fx.boss?.stop()
   finisher=null
   for(const b of bots.splice(0))dispose(b.m)
   fleet.reset()
@@ -269,20 +329,22 @@ export function combat({scene,world,player,body,house,eye,look,target,hit,puff,e
  function hud(){
   const put=(id,msg)=>{if($(id).textContent!==msg)$(id).textContent=msg}
   let a=interactable()
-  let boss=bots.find(n=>n.spec.tier===2)
+  let boss=bots.find(n=>n.spec.tier===2||n.command)
   let focus=eye.distanceToSquared(target)>.0001&&trace(eye,target.clone().sub(eye).normalize()).bot
   let label=focus?ranks[focus.spec.tier]+' · '+focus.spec.name+'　'+Math.ceil(focus.hp)+' / '+focus.max+(focus.stun>clock?'　暈眩':focus.shield?'　護盾':''):''
   put('focus',label)
   $('boss').hidden=!boss
   if(boss){
-   put('bossName','首領　'+boss.spec.name+'　'+(boss.rage?'第二階段':'第一階段')+(boss.shield?'　護盾':'')+'　'+Math.ceil(boss.hp)+' / '+boss.max)
+   const rank=boss.spec.tier===2?'首領':'菁英'
+   const action=boss.lock&&boss.move?boss.move:boss.rage?'第二階段':boss.spec.tier===2?'第一階段':''
+   put('bossName',rank+'　'+(boss.command?leaders[boss.command-1][1]:boss.spec.name)+'　'+action+(boss.shield?'　護盾':'')+'　'+Math.ceil(boss.hp)+' / '+boss.max)
    $('bossHp').style.transform='scaleX('+boss.hp/boss.max+')'
   }
   let desc=a?(a.med?(a.ready>clock?'補給冷卻 '+Math.ceil(a.ready-clock)+' 秒':'E　補滿生命'):a.armed?'油桶倒數 '+Math.ceil(a.armed-clock):'E　點燃油桶'):held?'長按左鍵蓄力投擲碎塊':hints[index]
   let tip=(clock<until?notice:desc)+(charges.length?'　｜　F 引爆 × '+charges.length:'')
   if(document.body.classList.contains('xbox'))tip=tip.replace('E　','X　').replaceAll('F ','B ').replace('左鍵','RT ')
   put('tip',tip)
-  put('stats',sandbox?'自由拆除　｜　無敵':(chapter?(bots.length?'封鎖戰　剩 '+bots.length+' 架':'自由探索'):bots.length?'第 '+wave+' 波　剩 '+bots.length+' 架':'下一波 '+Math.max(0,Math.ceil(next-clock))+' 秒')+'　擊落 '+score+'　生命 '+health)
+  put('stats',sandbox?'自由拆除　｜　無敵':(chapter?(bots.length?(bots[0].patrol?'巡邏隊　':'封鎖戰　剩 ')+bots.length+' 架':'自由探索'):bots.length?'第 '+wave+' 波　剩 '+bots.length+' 架':'下一波 '+Math.max(0,Math.ceil(next-clock))+' 秒')+'　擊落 '+score+'　生命 '+health)
   put('energy',sandbox?'':finisher?'結構處決':energy>=100&&vulnerable()?(document.body.classList.contains('xbox')?'X':'E')+'　結構處決':'處決 '+Math.floor(energy)+'%')
   $('hp').style.transform='scaleX('+health/100+')'
   $('bar').style.transform='scaleX('+(1-Math.max(0,ready[index]-weaponClock)/times[index])+')'
@@ -345,12 +407,23 @@ export function combat({scene,world,player,body,house,eye,look,target,hit,puff,e
   }
   fleet.update(dt,clock)
   for(let a of [...effects]){
-   a.m.material.opacity=(a.end-clock)/a.life
    if(clock>=a.end){dispose(a.m);effects.splice(effects.indexOf(a),1)}
+   else if(a.animate)a.animate(1-(a.end-clock)/a.life)
+   else a.m.material.opacity=(a.end-clock)/a.life
   }
   hud()
  }
  if(!chapter){resetSector(1);spawn()}
  select(0)
- return {fleet,tick,key,select,fire,trace,shock,hud,bots,props,charges,balls,fields,aim,preview,collapse,clearEnemies,resetSector,say,execute,get finisher(){return finisher},get index(){return index},get state(){return {health,wave,score,sandbox,chapter,energy,injury,held:!!held}}}
+ const api={fleet,tick,key,select,fire,trace,shock,hud,bots,props,charges,balls,fields,aim,preview,collapse,clearEnemies,clearTrialDebris,trialDebris,resetSector,say,execute,terrainEffect,save(){
+  const saved={health,score,injury,energy},items=props.map(a=>({x:a.m.position.x,z:a.m.position.z,y:a.m.position.y-(a.med?.43:.54),med:a.med,id:a.id,ready:a.ready,armed:a.armed}))
+  return ()=>{
+   ;({health,score,injury,energy}=saved)
+   for(const a of props.splice(0)){world.removeCollider(a.col,false);dispose(a.m)}
+   for(const a of items){place(a.x,a.z,a.med,a.y);Object.assign(props.at(-1),{id:a.id,ready:a.ready,armed:a.armed})}
+   for(const list of [effects,charges,balls,fields])for(const a of list.splice(0))dispose(a.m)
+   pending.length=thrown.length=0;held=null
+  }
+ },get finisher(){return finisher},get index(){return index},get state(){return {health,wave,score,sandbox,chapter,energy,injury,held:!!held}}}
+ return api
 }

@@ -26,6 +26,9 @@ async function bundle(){
  w.free()
  options.define={COAST_LINKS:JSON.stringify(graphs)}
 if(mode!=='web'){
+ const hangar=build({...options,entryPoints:['src/hangar.js'],loader:{'.mp3':'binary'},write:false}).outputFiles[0].text
+ fs.mkdirSync('artifacts',{recursive:true})
+ fs.writeFileSync('artifacts/boss-hangar.html',fs.readFileSync('src/hangar.html','utf8').replace('/*code*/',()=>hangar.replace(/<\/script/gi,'<\\/script')))
  const code=build({...options,loader:{'.mp3':'binary'},write:false}).outputFiles[0].text
  fs.writeFileSync('Villa.html',shell.replace('/*code*/',()=>code.replace(/<\/script/gi,'<\\/script')))
 }

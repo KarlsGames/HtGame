@@ -4,6 +4,7 @@ import {report,download} from './report'
 import {scoring} from './style'
 import {director} from './director'
 import {sectors} from './world'
+import {highway} from './highway'
 import {language,tr} from './i18n'
 import {shop as supply} from './shop'
 import {controller} from './xbox'
@@ -19,6 +20,7 @@ async function start(){
  const modeDialog=$('switchMode')
  const cycleLanguage=language()
  const chapter=!location.search.includes('arcade')
+ const practice=chapter&&Number(location.search.match(/^\?practice=([1-9]|1[0-8])$/)?.[1])||0
  const qaMode=location.hash==='#qa'
  const book=guide()
  const pad=controller()
@@ -40,7 +42,7 @@ async function start(){
  onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight)}
  onresize()
  const world=new R.World(V(0,-15,0))
- world.createCollider(R.ColliderDesc.cuboid(34,.3,34).setTranslation(0,-.3,0))
+ const floor=world.createCollider(R.ColliderDesc.cuboid(34,.3,34).setTranslation(0,-.3,0))
  const house=structure(world,scene)
  const weather=landscape(scene)
  if(!chapter){weather.set(1);house.load(()=>villa(house),null,villaSeed)}
@@ -81,7 +83,7 @@ async function start(){
    v.normalize();camera.position.addScaledVector(v,Math.max(0,hit(eye,v,len)-.12))
    if(intro>0){
     const t=intro/1.4
-    camera.position.lerp(V(-9,7,21),t*t*(3-2*t))
+    camera.position.lerp(mission?.state.sector===0?V(7,14,39):V(-9,7,21),t*t*(3-2*t))
     camera.getWorldDirection(look)
     camera.lookAt(look.multiplyScalar(20).add(camera.position).lerp(V(0,3,0),t*t*(3-2*t)))
     camera.getWorldDirection(look)
@@ -101,6 +103,7 @@ async function start(){
   scene.add(mesh);mesh.position.copy(p);particles.push({mesh,v,size,life,t:0,fire})
  }
  function explode(p,scale=1,source){
+  map?.blast(p,scale)
   game.shock(p,scale,source)
   const broken=house.blast(p,scale)
   fx.blast(p,scale,broken);flash.position.copy(p);flash.intensity=240
@@ -127,6 +130,10 @@ async function start(){
   body.setTranslation(V(x,y,z),true);body.setNextKinematicTranslation(V(x,y,z));yaw=a;pitch=b;pose()
  }
  function respawn(){
+  if(game.state.chapter&&mission?.checkpoint){
+   const [x,y,z,yaw]=mission.checkpoint
+   move(x,y+.9,z,yaw);return
+  }
   const stage=mission?.zone?.stage
   if(mission?.state.sector!==1&&stage!==undefined)move(mission.zone.x,.9,mission.zone.z+5)
   else if(stage===2)move(0,9.75,3.8,0,.13)
@@ -147,8 +154,9 @@ async function start(){
   for(const x of [-1.5,1.5])house.blast(V(sceneCenter.x+x,1.6,sceneCenter.z),1.9)
   fx.sound('climax')
  }
- const mission=chapter?director({scene,house,game,body,style,shop,fx,move,finale,record:r=>map.record(r)}):null
- const map=chapter?sectors({scene,house,weather,game,body,shop,move,mission,resume:()=>{if(active)fx.unlock()},reset(preview){
+ const setHighway=chapter?highway(scene,world,floor):null
+ const mission=chapter?director({scene,house,game,body,style,reward:(stage,n)=>map.reward(stage,n),fx,move,finale,setHighway,record:r=>map.record(r),saveScene:()=>map.saveScene()}):null
+ const map=chapter?sectors({practice,scene,house,weather,game,body,shop,move,mission,respawn,setHighway,resume:()=>{if(active)fx.unlock()},reset(preview){
   shadowAt=warningUntil=0
   intro=preview?1.4:0
   resetInput();clearScan();style.reset();elapsed=slow=cool=glide=rescueAt=stop=cinematic=0;shots.fill(0);cycleCard=null
@@ -162,11 +170,13 @@ async function start(){
   else if(active)fx.unlock()
  }
  function command(code){
-  if(code==='KeyB'){mission?.leave();$('route').hidden=true}
+  if(practice&&code==='KeyB')return switchMode()
+  if(code==='KeyB'&&game.state.chapter){mission?.leave();map.leave();$('route').hidden=true}
   if(code==='KeyE'&&(game.execute()||mission?.interact()||game.state.chapter&&map?.interact()))return
   game.key(code)
  }
  function openShop(){
+  if(practice)return
   if(mission?.zone||game.bots.length){game.say('解除封鎖後可使用補給站');return}
   resetInput();keys={};px=py=0;shop.toggle()
  }
@@ -198,7 +208,7 @@ async function start(){
   const parts=house.parts.filter(a=>a.type!=='tree'&&a.type!=='paving')
   const weapons=names.filter((_,i)=>shots[i]).sort((a,b)=>shots[names.indexOf(b)]-shots[names.indexOf(a)]).slice(0,3)
   renderer.render(scene,camera)
-  return report(renderer.domElement,{...game.state,sector:map?.state.index??1,medal:mission?.state.complete?mission.state.medal:'進行中',rank:style.state.rank,chain:style.state.chain,seconds:elapsed,seed:villaSeed,weapons,percent:100*parts.filter(a=>a.dead).length/parts.length})
+  return report(renderer.domElement,{...game.state,sector:map?.state.index??1,chapterIndex:map?.state.chapter,medal:(practice?'末戰練習　':'')+(mission?.state.complete?mission.state.medal:'進行中'),rank:style.state.rank,chain:style.state.chain,seconds:elapsed,seed:villaSeed,weapons,percent:100*parts.filter(a=>a.dead).length/parts.length})
  }
  function muzzle(){
   const p=eye.clone().addScaledVector(right,gun.visible?.33:.19).addScaledVector(up,-.105)
@@ -248,6 +258,12 @@ async function start(){
  const offset=V(),nearest=[],urgent=[]
  function bearings(){
   for(let i=0;i<4;i++){nearest[i]=Infinity;urgent[i]=false}
+  const goal=!game.bots.length&&mission?.target
+  if(goal){
+   offset.copy(goal).sub(eye)
+   const x=offset.dot(right),z=offset.dot(forward)
+   if(Math.hypot(x,z)>3)nearest[Math.abs(x)>Math.abs(z)?x<0?0:1:z>0?2:3]=offset.length()
+  }
   for(const bot of game.bots){
    const p=bot.m.position
    const q=offset.copy(p).project(camera)
@@ -262,6 +278,7 @@ async function start(){
    if(el.hidden!==hidden)el.hidden=hidden
    if(hidden)return
    const text=directions[i]+' '+Math.ceil(nearest[i])+' m'
+   el.classList.toggle('objective',!!goal)
    if(el.textContent!==text)el.textContent=text
    el.classList.toggle('hot',urgent[i])
   })
@@ -366,7 +383,7 @@ async function start(){
   if(finishing&&!game.finisher)stop=.1
   mission?.tick(dt)
   map?.tick(dt,elapsed)
-  const supplyText='✚ '+shop.balance+' 殘骸　'+(usingPad?'按下 LS':'T')+' 補給'
+  const supplyText=practice?'末戰練習　不計入戰役進度':'✚ '+shop.balance+' 殘骸　'+(usingPad?'按下 LS':'T')+' 補給'
   if($('supply').textContent!==supplyText)$('supply').textContent=supplyText
   particles=particles.filter(a=>{
    let k=(a.t+=worldDt)/a.life
@@ -384,7 +401,12 @@ async function start(){
   book.hidden=true
   active=false;pressing=false;keys={};$('hint').style.display='flex';$('hint').innerHTML='<svg width="16" height="22" viewBox="0 0 16 22"><rect x="1" y="1" width="14" height="20" rx="7" stroke="white" fill="none" stroke-width="2"/><path fill="#ffb43f" d="M2 10V8Q2 2 7 2V10Z"/></svg> 點擊進入　·　左鍵發射　／　Xbox A'
  }
- if(map)map.load(location.search.includes('villa')?1:0)
+ if(map){
+  if(practice)map.loadChapter(practice-1)
+  else if(location.search.includes('villa'))map.load(1)
+  else if(location.search.includes('coast'))map.load(0)
+  else map.loadChapter(0)
+ }
  else $('route').innerHTML='<span class="keyboardOnly">L 語言</span><span class="padOnly">Menu → 語言</span>'
  pause()
  const padHint='按 A 或 Menu 開始　·　RT 射擊\nY 切換模式　X 戰報 PNG　→ 語言'
@@ -416,7 +438,7 @@ async function start(){
    return
   }
   if(map?.opened){
-   for(const [i,k] of [[0,'Enter'],[1,'Escape'],[3,'KeyR'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']])if(taps[i])atlas(k)
+   for(const [i,k] of [[0,'Enter'],[1,'Escape'],[3,'KeyR'],[10,'KeyF'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']])if(taps[i])atlas(k)
    return
   }
   if(shop.opened){
@@ -520,7 +542,7 @@ async function start(){
   if(active||e.code==='KeyB'||e.code.startsWith('Digit'))command(e.code)
   if(e.code==='KeyV')switchView()
   if(e.code==='KeyR'){
-   if(game.state.chapter)map.load(map.state.index,true)
+   if(game.state.chapter)map.restart()
    else location.reload()
   }
   if(e.code==='Space')jump=.16

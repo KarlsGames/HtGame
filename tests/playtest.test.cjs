@@ -6,7 +6,7 @@ game(async page=>{
    window.initialGame=qa.game
    const p=qa.house.parts.find(a=>a.type==='wall').p
    qa.house.blast(p.clone())
-   qa.move(7,.9,17,Math.PI)
+   qa.move(0,.9,14,Math.PI)
    for(let i=0;i<88;i++)qa.step(1/60)
   })
   await page.waitForSelector('#south:not([hidden])')

@@ -14,7 +14,7 @@ export function landscape(scene){
  sun.position.set(16,21,11);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:.1,far:65})
  sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00024;sun.shadow.normalBias=.022
- scene.add(sun)
+ scene.add(sun,sun.target)
  const geos=[]
  function add(g,x,y,z,c){
   if(g.index)g=g.toNonIndexed()
@@ -54,19 +54,45 @@ export function landscape(scene){
  for(let z of [9.7,14.3])box(road,0xf1dfc0,0,.016,z,288,.012,.12)
  for(let i=-36;i<36;i++)add(new T.BoxGeometry(1.85,.01,.13),i*4,.023,12,0xffca56)
  let env=new T.Mesh(mergeGeometries(geos),new T.MeshLambertMaterial({vertexColors:true}));env.receiveShadow=true;env.castShadow=true;scene.add(env)
+ const sea=new T.Mesh(new T.PlaneGeometry(1200,1200).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x238e9e}))
+ sea.position.y=-.55;scene.add(sea)
+ const cliffs=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({color:0x537d82}),72)
+ for(let i=0;i<cliffs.count;i++){
+  const angle=i*2.4,r=83+13*Math.sin(i*7)
+  const x=r*Math.cos(angle),z=r*Math.sin(angle)
+  // Leave the southern approach and both east-west approaches clear at campaign scale.
+  const shoreZ=Math.abs(x)>40&&z> -22&&z<67?(z<20?-25:70):z
+  cliffs.setMatrixAt(i,new T.Matrix4().makeScale(12,9+7*Math.sin(i*5),10).setPosition(Math.abs(x)<40&&z>0?40*Math.sign(x):x,-2,shoreZ))
+ }
+ scene.add(cliffs)
  const rain=new T.Group();scene.add(rain)
  const drops=[]
  for(let i=0;i<1050;i++){let x=rand()*48-24,y=rand()*22,z=rand()*48-24;drops.push(x,y,z,x-.06,y+.42,z)}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(drops,3))
  rain.add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0xb2daff,transparent:true,opacity:.47})))
- return {set(i){
+ return {set(i,expanded=false){
+  sea.visible=cliffs.visible=i===0||expanded
+  sun.target.position.set(0,0,0);sun.position.set(16,21,11)
+  sky.position.set(0,0,0);rain.position.set(0,0,0)
+  cliffs.scale.setScalar(expanded?1.75:1)
+  env.visible=floor.visible=road.visible=grass.visible=!sea.visible
   const n=Math.floor(i/2)
   rain.visible=n===2
   floor.position.x=road.position.x=(2.5-i)*48
   horizon.value.setHex([0xebf8ff,0xffb77a,0x465677][n]);zenith.value.setHex([0x428edb,0x703d72,0x08142d][n])
   scene.fog.color.copy(horizon.value);scene.children.find(o=>o.isHemisphereLight).intensity=[1.53,1.25,.8][n]
   sun.color.setHex([0xffe3b5,0xff983c,0x96bcff][n]);sun.intensity=[2.22,2.6,1.45][n]
- },tick(t){if(rain.visible){rain.position.y=-(t*12%7);sun.intensity=t%11<.13?5:1.45}}}
+ },tick(t,p){
+  if(sea.visible){
+   sky.position.copy(p)
+   if(sun.target.position.distanceToSquared(p)>16){
+    sun.target.position.copy(p)
+    sun.position.set(p.x+16,p.y+21,p.z+11)
+   }
+   rain.position.x=p.x;rain.position.z=p.z
+  }
+  if(rain.visible){rain.position.y=(sea.visible?p.y:0)-(t*12%7);sun.intensity=t%11<.13?5:1.45}
+ }}
 }
 function mesh(parent,g,c,x,y,z){
  const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,roughness:.63}))

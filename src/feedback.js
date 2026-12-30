@@ -1,3 +1,4 @@
+import {bossAudio,decodeAudio} from './bossAudio'
 import bank from '../audio/sfx/bank.mp3'
 import warning from '../audio/sfx/warning.mp3'
 import climax from '../audio/sfx/climax.mp3'
@@ -14,7 +15,7 @@ const shots=[
 ]
 export function feedback({eye,right,scene,camera,puff,pad,enclosure=()=>0}){
  let context,buffer,master,enabled=true,motion=matchMedia('(prefers-reduced-motion: reduce)').matches?.25:1
- let active=0,last={},pulse=0,vel=0,kick=0,shudder=0,phase=0,life=0,kill=0,played=0
+ let boss,alerts=0,active=0,last={},pulse=0,vel=0,kick=0,shudder=0,phase=0,life=0,kill=0,played=0
  const pending=[]
  const extra={}
  let radio,bed,current,waiting,roomFilter,roomWet,roomLevel=0,roomTimer=0,slowed=false
@@ -79,10 +80,8 @@ export function feedback({eye,right,scene,camera,puff,pad,enclosure=()=>0}){
    roomFilter.connect(bed);roomFilter.connect(delay);delay.connect(roomWet).connect(bed);delay.connect(echo).connect(delay)
    bed.connect(master)
    context.onstatechange=flush
-   async function decode(asset){
-    const bytes=typeof asset==='string'?await (await fetch(asset)).arrayBuffer():asset.slice().buffer
-    return context.decodeAudioData(bytes)
-   }
+   const decode=asset=>decodeAudio(context,asset)
+   boss=bossAudio(context,bed,()=>notify('首領音訊載入失敗'))
    for(const [name,bytes] of Object.entries({warning,climax,medal}))
     decode(bytes).then(buf=>extra[name]=buf).catch(()=>notify('戰區音效解碼失敗'))
    decode(speech).then(buf=>{radio=buf;flush()}).catch(()=>notify('語音解碼失敗'))
@@ -97,7 +96,8 @@ export function feedback({eye,right,scene,camera,puff,pad,enclosure=()=>0}){
   if(context.state==='suspended')context.resume().catch(()=>{})
  }
  function sound(name,rate=1,volume=1,p=null,delay=0){
-  if(!enabled||!context||active>=22)return
+  const alert=name==='warning'
+  if(!enabled||!context||(alert?alerts>=4:active>=22))return
   if(!buffer){if(pending.length<8)pending.push({args:[name,rate,volume,p?.clone(),delay],time:performance.now()});return}
   let now=context.currentTime
   if(now-(last[name]??-1)<(name==='collapse'?.6:name==='boom'?.12:.045))return
@@ -111,12 +111,13 @@ export function feedback({eye,right,scene,camera,puff,pad,enclosure=()=>0}){
   src.playbackRate.value=rate
   if(p){
    let v=p.clone().sub(eye),dist=v.length()
-   volume*=1/(1+.085*dist);pan.pan.value=T.MathUtils.clamp(v.normalize().dot(right)*.8,-1,1)
+   volume*=Math.max(alert?.4:0,1/(1+.085*dist));pan.pan.value=T.MathUtils.clamp(v.normalize().dot(right)*.8,-1,1)
   }
   let t=now+delay,end=t+len/rate
   gain.gain.setValueAtTime(volume,t);gain.gain.setValueAtTime(volume,end-.035);gain.gain.linearRampToValueAtTime(0,end)
-  src.connect(gain).connect(pan).connect(p?roomFilter:bed)
-  active++;played++;src.onended=()=>{active--;src.disconnect();gain.disconnect();pan.disconnect()}
+  src.connect(gain).connect(pan).connect(alert?master:p?roomFilter:bed)
+  if(alert){alerts++;boss.duck(.27,.32)}else active++
+  played++;src.onended=()=>{if(alert)alerts--;else active--;src.disconnect();gain.disconnect();pan.disconnect()}
   src.start(t,start,len)
  }
  let until=0
@@ -149,10 +150,11 @@ export function feedback({eye,right,scene,camera,puff,pad,enclosure=()=>0}){
   const c=kind==='metal'?0xffbb4b:kind==='glass'?0xa1f4ff:0xd8c8af
   for(let i=0;i<5;i++)puff(p,new T.Vector3().randomDirection().multiplyScalar(2+Math.random()*6),.035+Math.random()*.036,.12+Math.random()*.15,c,true)
  }
- function hit(p,dead,shield){
+ function hit(p,dead,shield,command){
   impact(p,'metal')
   if(dead){
-   sound('glass',.71,.55,p);sound('stone',.64,.7,p);kill=.25
+   if(!command){sound('glass',.71,.55,p);sound('stone',.64,.7,p)}
+   kill=.25
    rumble(.48,.92,125)
   }else rumble(.11,.35,38)
   life=dead?.25:.15
@@ -213,5 +215,5 @@ export function feedback({eye,right,scene,camera,puff,pad,enclosure=()=>0}){
   if(context?.state==='running')context.suspend().catch(()=>{})
   try{for(const p of navigator.getGamepads())p?.vibrationActuator?.reset?.()?.catch(()=>{})}catch{}
  }
- return {notify,fire,sound,hit,impact,blast,hurt,pose,tick,key,pause,unlock,speak,silence,slow,get state(){return {enabled,motion,played,active,seconds:buffer?.duration,kick,life,shudder,enclosure:roomLevel,slowed,radio:radio?.duration,line:current?.id}}}
+ return {get boss(){return boss},notify,fire,sound,hit,impact,blast,hurt,pose,tick,key,pause,unlock,speak,silence,slow,get state(){return {enabled,motion,played,active,seconds:buffer?.duration,kick,life,shudder,enclosure:roomLevel,slowed,radio:radio?.duration,line:current?.id}}}
 }

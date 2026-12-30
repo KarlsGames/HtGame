@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {weapon} from './art'
+import {leaderModel} from './leaderModel'
 export const names=['火箭筒','步槍','霰彈槍','跳彈槍','磁軌槍','榴彈炮','黏彈槍','冷凍槍','重力槍','奇點炮']
 export const colors=[0xffb245,0xffcf60,0xff8242,0x71ff97,0xf654ef,0xe4bd55,0xff4848,0x59dcff,0x3cf4cf,0xa270ff]
 const ink=0x192532,gray=0x45505c
@@ -50,7 +51,12 @@ function instance(key,build){
  g.ownPaint=paint.material=paint.material.clone()
  return g
 }
-export const drone=spec=>instance(spec,makeDrone)
+export function drone(spec,chapter){
+ if(!chapter)return instance(spec,makeDrone)
+ const m=instance('leader'+chapter,()=>leaderModel(chapter,spec,{part,box,tube}))
+ m.joints=m.children.filter(child=>child.isGroup)
+ return m
+}
 export const prop=med=>instance(med,makeProp)
 function makeDrone({id,tier,color}){
  const g=new T.Group()

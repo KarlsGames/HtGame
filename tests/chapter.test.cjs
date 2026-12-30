@@ -94,6 +94,7 @@ game(async page=>{
   console.log({jump,stomp,hit,executed,final})
   await page.reload();await page.waitForFunction(()=>window.qa)
   assert.equal(await page.evaluate(()=>qa.shop.balance),final.balance)
+  assert.equal((await state()).rift,true)
   await page.mouse.click(640,360)
   const bonus=await page.evaluate(()=>{
    const b=qa.game.bots[0]

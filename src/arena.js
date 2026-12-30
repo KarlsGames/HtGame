@@ -43,6 +43,7 @@ export function arena(scene){
    ringMat.color.setHex(zone.stage===3?0xc58aff:0xff7763);ringMat.opacity=.85
   },
   guide(p){marker.visible=!!p;if(p)marker.position.copy(p)},
+  get target(){return marker.visible?marker.position:null},
   rift(p,open){tear.visible=!!p;if(p)tear.position.copy(p);crack.visible=lines.visible=!open;doorway.visible=!!open},
   tick(dt){
    uniforms.time.value+=dt;diamond.rotation.y+=dt;markRing.rotation.z+=dt*.4

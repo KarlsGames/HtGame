@@ -1,6 +1,6 @@
 import {tr} from './i18n'
 import {coast} from './world'
-export function report(image,{percent,chain,seconds,weapons,seed,wave,score,sandbox,rank,chapter,medal,sector}){
+export function report(image,{percent,chain,seconds,weapons,seed,wave,score,sandbox,rank,chapter,medal,sector,chapterIndex}){
  const card=document.createElement('canvas')
  card.width=1200;card.height=630
  const c=card.getContext('2d'),s=Math.max(1200/image.width,630/image.height)
@@ -12,7 +12,8 @@ export function report(image,{percent,chain,seconds,weapons,seed,wave,score,sand
  function write(t,x,y,size,color='white'){
   c.font='bold '+size+'px "Microsoft JhengHei", sans-serif';c.fillStyle=color;c.fillText(tr(t),x,y,1180-x)
  }
- write('斷層   /   '+coast[sector]+'     ‧     '+(sandbox?'自由拆除':chapter?'0'+(sector+1)+'  '+medal:'防衛  第 '+wave+' 波'),58,74,26,gold)
+ const number=String(1+(chapterIndex>=0?chapterIndex:sector)).padStart(2,'0')
+ write('斷層   /   '+coast[sector]+'     ‧     '+(sandbox?'自由拆除':chapter?number+'  '+medal:'防衛  第 '+wave+' 波'),58,74,26,gold)
  write(percent.toFixed(1)+'%',52,233,128)
  write('建築拆除率',62,279,25,sea)
  write(chain+' 塊',58,379,58);write('最大連鎖坍塌',62,420,23,sea)

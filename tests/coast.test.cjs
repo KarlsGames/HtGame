@@ -36,7 +36,11 @@ game(async page=>{
     h.connect()
     if(h.parts.some((a,j)=>a.links.length!==baked[j].length||a.links.some((b,k)=>b!==baked[j][k])))throw Error('support graph '+i)
     clear()
-    if(i!==1){
+    if(i===0){
+     for(const [x,y,z] of [[0,0,8],[46,4,8],[46,8,-32],[-16,0,-32]]){
+      qa.move(x,y+.9,z);tick();clear()
+     }
+    }else if(i!==1){
      const wall=h.parts.filter(a=>a.type==='wall'&&a.p.y>.8&&a.p.y<2.2).reduce((a,b)=>a.p.z>b.p.z?a:b)
      h.strike([[wall.p,wall.col]],2)
      qa.move(wall.p.x,.9,wall.p.z+1)
@@ -44,20 +48,21 @@ game(async page=>{
      clear()
      if(!m.state.rift)throw Error('rift result '+i)
     }
-    if(i===1)qa.move(.4,.87,1)
+    if(i===0)qa.move(-46,12.9,8)
+    else if(i===1)qa.move(.4,.87,1)
     else qa.move(-5,.87,8)
     tick()
     const gun=g.bots.find(b=>b.id===16)
     if(gun?.anchor){h.strike([[gun.anchor.p,gun.anchor.col]],2);tick();if(gun.hp>0)throw Error('turret survived')}
-    clear()
+    if(i)clear()
     if(i===1){qa.move(5,.9,7);m.interact()}
-    else {qa.move(6,.9,7);tick()}
+    else if(i){qa.move(6,.9,7);tick()}
     const team=g.bots.map(b=>b.id)
     clear()
     if(!m.state.complete)throw Error('incomplete '+i)
     if(i===0){
      const balance=qa.shop.balance
-     qa.move(10,.9,-8);tick();tick()
+     qa.move(-16,18.9,14);tick();tick()
      if(!map.state.progress[i].box||qa.shop.balance!==balance+35)throw Error('black box')
      const tank=g.fleet.create(17,h.parts[0].p.clone().set(0,6,12),0)
      for(let j=0;j<95;j++)tick()
@@ -106,7 +111,7 @@ game(async page=>{
     return {index:map.state.index,dead:h.parts.filter(a=>a.dead).length,colliders:world.colliders.len(),heap:performance.memory.usedJSHeapSize}
    }
    const list=[check()]
-   qa.move(14,.9,12)
+   qa.move(-46,12.9,32)
    if(!map.interact())throw Error('zipline')
    for(let j=0;j<90;j++)qa.step(1/60)
    list.push(check())
@@ -136,4 +141,4 @@ game(async page=>{
    console.log(lang,await page.locator('#sector').textContent())
   }
  }finally{server.close()}
-},{mode:'',args:['--enable-precise-memory-info','--js-flags=--expose-gc']})
+},{mode:'coast',args:['--enable-precise-memory-info','--js-flags=--expose-gc']})
